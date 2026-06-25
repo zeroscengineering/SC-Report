@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRM — Service Request Manager</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg:        #f0f4f8;
+  --surface:   #ffffff;
+  --surface2:  #f8fafc;
+  --border:    #e2e8f0;
+  --border2:   #cbd5e1;
+  --accent:    #2563eb;
+  --accent-lt: #eff6ff;
+  --accent-dk: #1d4ed8;
+  --green:     #16a34a;
+  --green-lt:  #f0fdf4;
+  --yellow:    #d97706;
+  --yellow-lt: #fffbeb;
+  --red:       #dc2626;
+  --red-lt:    #fef2f2;
+  --orange:    #ea580c;
+  --purple:    #7c3aed;
+  --text:      #0f172a;
+  --text2:     #334155;
+  --muted:     #64748b;
+  --muted2:    #94a3b8;
+  --sidebar-w: 230px;
+  --font: 'Sarabun', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.10), 0 2px 4px rgba(0,0,0,0.06);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ══ SIDEBAR ══ */
+.layout { display:flex; min-height:100vh; }
+
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top:0; left:0; bottom:0;
+  z-index: 100;
+  box-shadow: var(--shadow);
+}
+
+.sidebar-header {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+}
+
+.logo-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.logo-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.nav-section {
+  padding: 12px 10px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 2px 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.nav-item:hover { background: var(--bg); color: var(--text2); }
+.nav-item.active { background: var(--accent-lt); color: var(--accent); font-weight: 600; }
+
+.nav-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: none;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.nav-item.active .nav-dot { display: block; }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 12px 10px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-footer .nav-item { margin: 2px 0; }
+
+/* ══ MAIN ══ */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: var(--shadow);
+}
+
+.topbar-left { display:flex; align-items:center; gap:10px; }
+.topbar-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.topbar-badge {
+  background: var(--accent-lt);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+.topbar-sub { font-size: 11.5px; color: var(--muted); }
+
+.topbar-right { display:flex; gap:8px; align-items:center; }
+
+/* ══ BUTTONS ══ */
+.btn {
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  border: none;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(37,99,235,0.3);
+}
+.btn-primary:hover { background: var(--accent-dk); box-shadow: 0 2px 6px rgba(37,99,235,0.4); }
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--text2);
+  border: 1px solid var(--border2);
+  box-shadow: var(--shadow);
+}
+.btn-outline:hover { background: var(--bg); border-color: var(--muted2); }
+
+.btn-danger {
+  background: var(--red-lt);
+  color: var(--red);
+  border: 1px solid #fecaca;
+}
+.btn-danger:hover { background: #fee2e2; }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: var(--bg); color: var(--text2); }
+
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-xs { padding: 4px 9px; font-size: 11.5px; }
+
+/* ══ PAGE ══ */
+.page { display:none; padding: 24px 28px; }
+.page.active { display:block; }
+
+/* ══ DASHBOARD ══ */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content:'';
+  position:absolute;
+  top:0; left:0; right:0;
+  height: 3px;
+  background: var(--card-accent, var(--accent));
+  border-radius: 10px 10px 0 0;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.stat-value {
+  font-size: 34px;
+  font-weight: 700;
+  font-family: var(--mono);
+  color: var(--text);
+  margin-top: 6px;
+  line-height: 1;
+}
+
+.stat-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.chart-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text2);
+  margin-bottom: 16px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+
+.bar-row {
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.bar-label {
+  font-size: 12.5px;
+  color: var(--text2);
+  width: 120px;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-track {
+  flex: 1;
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.7s cubic-bezier(.4,0,.2,1);
+}
+
+.bar-count {
+  font-size: 12px;
+  font-family: var(--mono);
+  font-weight: 500;
+  color: var(--text2);
+  width: 28px;
+  text-align: right;
+}
+
+/* ══ BADGE ══ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ══ TABLE ══ */
+.toolbar {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 340px;
+}
+
+.search-icon-abs {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted2);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: border 0.15s, box-shadow 0.15s;
+  box-shadow: var(--shadow);
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+
+.filter-select {
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text2);
+  cursor: pointer;
+  outline: none;
+  box-shadow: var(--shadow);
+  transition: border 0.15s;
+}
+
+.filter-select:focus { border-color: var(--accent); }
+
+.row-count {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.table-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.table-scroll { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 1180px;
+}
+
+thead th {
+  background: var(--surface2);
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #f8fafc; }
+
+tbody td {
+  padding: 10px 14px;
+  font-size: 13px;
+  vertical-align: middle;
+  color: var(--text2);
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.td-num { color: var(--muted2); font-family: var(--mono); font-size: 12px; }
+.td-id  { font-family: var(--mono); font-weight: 600; color: var(--accent); font-size: 12.5px; }
+.td-sn  { font-family: var(--mono); font-size: 12px; color: var(--text2); }
+.td-date { font-size: 12px; color: var(--muted); }
+.td-check { font-size: 12px; color: var(--green); font-weight: 500; }
+.td-note { color: var(--muted); font-size: 12px; }
+
+.action-cell { display:flex; gap:5px; }
+
+/* ══ PAGINATION ══ */
+.pagination {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.page-btns { display:flex; gap:4px; }
+
+.page-btn {
+  min-width: 30px; height: 30px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--text2);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-family: var(--font);
+  font-weight: 500;
+  display:flex; align-items:center; justify-content:center;
+  transition: all 0.1s;
+  box-shadow: var(--shadow);
+}
+
+.page-btn:hover { background: var(--bg); border-color: var(--accent); color: var(--accent); }
+.page-btn.active { background: var(--accent); color:#fff; border-color: var(--accent); box-shadow: 0 2px 6px rgba(37,99,235,0.3); }
+
+/* ══ MODAL ══ */
+.overlay {
+  display:none;
+  position: fixed;
+  inset:0;
+  background: rgba(15,23,42,0.45);
+  backdrop-filter: blur(2px);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.overlay.open { display:flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: 740px;
+  max-width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-md);
+  animation: modalIn 0.2s ease;
+}
+
+@keyframes modalIn {
+  from { transform: translateY(12px) scale(0.98); opacity:0; }
+  to   { transform: none; opacity:1; }
+}
+
+.modal-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
+
+.modal-body { padding: 20px 24px; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.form-group { display:flex; flex-direction:column; gap:5px; }
+.form-group.full { grid-column: 1/-1; }
+
+label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+input[type="text"],
+input[type="date"],
+textarea,
+select {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 8px 11px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  outline: none;
+  transition: border 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  background: #fff;
+}
+
+textarea { resize:vertical; min-height:72px; }
+
+.modal-footer {
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+  border-radius: 0 0 12px 12px;
+}
+
+/* ══ CONFIG PAGE ══ */
+.config-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 28px;
+  max-width: 640px;
+  box-shadow: var(--shadow);
+}
+
+.config-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.config-card p { font-size: 13px; color: var(--muted); margin-bottom: 22px; line-height: 1.65; }
+
+.steps { margin: 0 0 24px; }
+
+.step {
+  display:flex;
+  gap: 13px;
+  margin-bottom: 14px;
+  align-items: flex-start;
+}
+
+.step-num {
+  width: 24px; height: 24px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+  box-shadow: 0 2px 6px rgba(37,99,235,0.3);
+}
+
+.step-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.step-text strong { color: var(--text); }
+
+code {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.url-row { display:flex; gap:10px; margin-bottom:10px; }
+.url-row input { flex:1; }
+
+/* ══ EMPTY / LOADING ══ */
+.loading {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding: 64px;
+  color: var(--muted);
+  gap: 10px;
+  font-size: 13px;
+}
+
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.empty-state {
+  text-align: center;
+  padding: 64px 20px;
+  color: var(--muted);
+}
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-text { font-size: 14px; }
+
+/* ══ TOAST ══ */
+.toast-area {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  z-index: 999;
+  display:flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width: 260px;
+  max-width: 360px;
+  box-shadow: var(--shadow-md);
+  animation: toastIn 0.2s ease;
+}
+
+@keyframes toastIn { from { transform: translateX(40px); opacity:0; } to { transform:none; opacity:1; } }
+
+.toast.success { border-left: 4px solid var(--green); }
+.toast.error   { border-left: 4px solid var(--red); }
+
+/* ══ CONFIRM MODAL ══ */
+.confirm-modal { max-width: 420px; }
+.confirm-icon { font-size: 36px; text-align:center; margin-bottom: 12px; }
+.confirm-msg { font-size: 13.5px; color: var(--text2); line-height: 1.6; }
+
+/* ══ INLINE STATUS DROPDOWN ══ */
+.status-drop {
+  position: fixed;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.08);
+  z-index: 9999;
+  min-width: 250px;
+  overflow: hidden;
+  animation: dropIn 0.15s ease;
+}
+
+@keyframes dropIn {
+  from { transform: translateY(-6px); opacity:0; }
+  to   { transform: none; opacity:1; }
+}
+
+.status-drop-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.1s;
+  border-bottom: 1px solid var(--border);
+}
+
+.status-drop-item:last-child { border-bottom: none; }
+.status-drop-item:hover { background: var(--bg); }
+
+.status-drop-item.current {
+  background: var(--accent-lt);
+}
+
+.status-drop-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-drop-label { flex: 1; }
+.status-drop-check { color: var(--accent); font-size: 14px; }
+
+.divider { height:1px; background: var(--border); margin: 20px 0; }
+
+/* ══ SECTION HEADER ══ */
+.section-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">🛠️</div>
+      <div class="logo-title">SRM System</div>
+      <div class="logo-sub">Service Request Manager</div>
+    </div>
+
+    <div style="padding:8px 0; flex:1;">
+      <div class="nav-section">เมนูหลัก</div>
+
+      <div class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard',this)">
+        <span>📊</span> Dashboard
+        <span class="nav-dot"></span>
+      </div>
+
+      <div class="nav-item" id="nav-table" onclick="showPage('table',this)">
+        <span>📋</span> ข้อมูลทั้งหมด
+        <span class="nav-dot"></span>
+      </div>
+
+      <div class="nav-section">ระบบ</div>
+
+      <div class="nav-item" id="nav-config" onclick="showPage('config',this)">
+        <span>⚙️</span> ตั้งค่า API
+        <span class="nav-dot"></span>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div style="font-size:11px;color:var(--muted2);padding:4px 10px;">
+        🔗 เชื่อมต่อ Google Sheets
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN ═══ -->
+  <main class="main">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title" id="pageTitle">Dashboard</div>
+        <div class="topbar-badge" id="pageBadge">ภาพรวม</div>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-sub" id="pageTime"></span>
+        <button class="btn btn-outline btn-sm" onclick="refreshData()">🔄 รีเฟรช</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ เพิ่มรายการ</button>
+      </div>
+    </div>
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div id="page-dashboard" class="page active">
+      <div class="stat-grid">
+        <div class="stat-card" style="--card-accent:#2563eb">
+          <div class="stat-label">รายการทั้งหมด</div>
+          <div class="stat-value" id="totalCount">—</div>
+          <div class="stat-sub">📁 ทุก Status</div>
+        </div>
+        <div class="stat-card" style="--card-accent:#d97706">
+          <div class="stat-label">รอดำเนินการ</div>
+          <div class="stat-value" style="color:var(--yellow)" id="pendingCount">—</div>
+          <div class="stat-sub">⏳ Pending / รอ</div>
+        </div>
+        <div class="stat-card" style="--card-accent:#7c3aed">
+          <div class="stat-label">กำลังดำเนินการ</div>
+          <div class="stat-value" style="color:var(--purple)" id="processingCount">—</div>
+          <div class="stat-sub">🔧 In Progress</div>
+        </div>
+        <div class="stat-card" style="--card-accent:#16a34a">
+          <div class="stat-label">เสร็จสิ้น</div>
+          <div class="stat-value" style="color:var(--green)" id="doneCount">—</div>
+          <div class="stat-sub">✅ Done / Complete</div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-title"><span>🔵</span> แยกตาม Status</div>
+          <div id="statusChart"><div class="loading"><div class="spinner"></div> กำลังโหลด...</div></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span>🟣</span> แยกตาม Category</div>
+          <div id="categoryChart"><div class="loading"><div class="spinner"></div> กำลังโหลด...</div></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span>🏢</span> แยกตาม Department</div>
+          <div id="deptChart"><div class="loading"><div class="spinner"></div> กำลังโหลด...</div></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><span>⚡</span> แยกตาม Situation</div>
+          <div id="situChart"><div class="loading"><div class="spinner"></div> กำลังโหลด...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TABLE ═══ -->
+    <div id="page-table" class="page">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon-abs">🔍</span>
+          <input class="search-input" type="text" id="searchInput"
+            placeholder="ค้นหา เลขที่, ลูกค้า, SN, Model..." oninput="filterTable()">
+        </div>
+        <select class="filter-select" id="statusFilter" onchange="filterTable()">
+          <option value="">ทุก Status</option>
+        </select>
+        <select class="filter-select" id="deptFilter" onchange="filterTable()">
+          <option value="">ทุก Department</option>
+        </select>
+        <span class="row-count" id="rowCount"></span>
+      </div>
+
+      <div class="table-card">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>เลขที่ใบขอรับ</th>
+                <th>Department</th>
+                <th>Customer</th>
+                <th>Model</th>
+                <th>SN</th>
+                <th>Category</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Situation</th>
+                <th>Sale</th>
+                <th>หมายเหตุ</th>
+                <th>เช็คล่าสุด</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr><td colspan="14">
+                <div class="loading"><div class="spinner"></div> กำลังโหลดข้อมูล...</div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="pagination" style="display:none">
+          <div id="paginInfo"></div>
+          <div class="page-btns" id="pageBtns"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ CONFIG ═══ -->
+    <div id="page-config" class="page">
+      <div class="config-card">
+        <h3>⚙️ ตั้งค่าการเชื่อมต่อ Google Sheets</h3>
+        <p>สร้าง Google Apps Script แล้ว Deploy เป็น Web App จากนั้นนำ URL มาใส่ด้านล่าง เพื่อให้เว็บแอพนี้เชื่อมต่อกับ Sheet ของคุณได้</p>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-text">เปิด Google Sheets → <strong>Extensions → Apps Script</strong></div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-text">วางโค้ดจากไฟล์ <code>Code.gs</code> แล้วกด Save</div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-text"><strong>Deploy → New Deployment</strong> → Type: <strong>Web App</strong></div>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-text">Execute as: <strong>Me</strong> | Who has access: <strong>Anyone</strong></div>
+          </div>
+          <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-text">คัดลอก <strong>Web App URL</strong> มาใส่ด้านล่าง</div>
+          </div>
+        </div>
+
+        <label style="display:block;margin-bottom:6px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;">
+          Web App URL
+        </label>
+        <div class="url-row">
+          <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+          <button class="btn btn-primary" onclick="saveApiUrl()">💾 บันทึก</button>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted2);margin-bottom:20px;">
+          URL ถูกบันทึกใน localStorage ของเบราว์เซอร์นี้เท่านั้น
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button class="btn btn-outline btn-sm" onclick="testConnection()">🔌 ทดสอบการเชื่อมต่อ</button>
+          <span id="testResult" style="font-size:13px;font-weight:500;"></span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══ EDIT MODAL ═══ -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">แก้ไขข้อมูล</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕ ปิด</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" id="editForm"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveRow()">💾 บันทึกข้อมูล</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CONFIRM DELETE ═══ -->
+<div class="overlay" id="confirmOverlay">
+  <div class="modal confirm-modal">
+    <div class="modal-header">
+      <div class="modal-title">ยืนยันการลบ</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeConfirm()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-icon">🗑️</div>
+      <p class="confirm-msg" id="confirmMsg"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeConfirm()">ยกเลิก</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">ลบรายการนี้</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOAST ═══ -->
+<div class="toast-area" id="toastArea"></div>
+
+<script>
+// ─── Constants ───
+const COLUMNS = ['เลขที่ใบขอรับ','Department','Customer','Model','SN','Category','Date','Status','Situation','Sale','หมายเหตุ','เช็คล่าสุด'];
+
+// ── Status Options (ตรงกับ Google Sheet) ──
+const STATUS_OPTIONS = [
+  { value: '1.รอจัดซื้อออกเอกสาร',    bg:'#ede9fe', color:'#7c3aed', dot:'🟣' },
+  { value: '2.รอฝ่ายขายสรุปรายงาน',   bg:'#fff7ed', color:'#ea580c', dot:'🟠' },
+  { value: '3.รอรถเข้ามารับ',          bg:'#f1f5f9', color:'#475569', dot:'⚫' },
+  { value: '4.รอรายงานผลจาก SC',       bg:'#eff6ff', color:'#2563eb', dot:'🔵' },
+  { value: '5.ส่งคืนเสร็จสิ้น',        bg:'#f0fdf4', color:'#16a34a', dot:'🟢' },
+];
+
+const STATUS_COLORS = Object.fromEntries(
+  STATUS_OPTIONS.map(s => [s.value, { bg:s.bg, color:s.color, dot:s.dot }])
+);
+
+const BAR_COLORS = ['#2563eb','#7c3aed','#16a34a','#d97706','#ea580c','#dc2626','#0891b2','#db2777'];
+
+const PAGE_SIZE = 20;
+
+// ─── State ───
+let allRows = [], filteredRows = [];
+let currentPage = 1;
+let editingRowIndex = null, deleteRowIndex = null, isAddMode = false;
+
+// ─── API ───
+function getApiUrl() { return localStorage.getItem('srm_api_url') || ''; }
+
+// ─── Navigation ───
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+
+  const info = {
+    dashboard: { title:'Dashboard',       badge:'ภาพรวม' },
+    table:     { title:'ข้อมูลทั้งหมด',   badge:'รายการ' },
+    config:    { title:'ตั้งค่า API',      badge:'การเชื่อมต่อ' },
+  };
+  document.getElementById('pageTitle').textContent  = info[name].title;
+  document.getElementById('pageBadge').textContent  = info[name].badge;
+
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'table')     renderTable();
+  if (name === 'config')    document.getElementById('apiUrlInput').value = getApiUrl();
+}
+
+// ─── Load Data ───
+async function loadData() {
+  const url = getApiUrl();
+  if (!url) {
+    document.getElementById('tableBody').innerHTML =
+      `<tr><td colspan="14"><div class="empty-state"><div class="empty-icon">⚙️</div><div class="empty-text">กรุณาตั้งค่า API URL ที่เมนู "ตั้งค่า API"</div></div></td></tr>`;
+    return;
+  }
+  try {
+    const r = await fetch(url + '?action=getData');
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    allRows = d.rows;
+    filteredRows = [...allRows];
+    populateFilters();
+    renderTable();
+    updateTime();
+  } catch(e) {
+    showToast('❌ โหลดข้อมูลล้มเหลว: ' + e.message, 'error');
+    document.getElementById('tableBody').innerHTML =
+      `<tr><td colspan="14"><div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-text">${e.message}</div></div></td></tr>`;
+  }
+}
+
+// ─── Dashboard ───
+async function loadDashboard() {
+  const url = getApiUrl();
+  if (!url) return;
+  try {
+    const r = await fetch(url + '?action=getDashboard');
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+
+    document.getElementById('totalCount').textContent = d.totalRows;
+
+    let pending = 0, processing = 0, done = 0;
+    Object.entries(d.statusCount).forEach(([k,v]) => {
+      const kl = k.toLowerCase();
+      if (kl.includes('pending') || kl.includes('รอ') || kl.includes('wait')) pending += v;
+      else if (kl.includes('progress') || kl.includes('กำลัง'))               processing += v;
+      else if (kl.includes('done') || kl.includes('complete') || kl.includes('เสร็จ')) done += v;
+    });
+
+    document.getElementById('pendingCount').textContent    = pending;
+    document.getElementById('processingCount').textContent = processing;
+    document.getElementById('doneCount').textContent       = done;
+
+    renderBarChart('statusChart',   d.statusCount);
+    renderBarChart('categoryChart', d.categoryCount);
+    renderBarChart('deptChart',     d.deptCount);
+
+    const situCount = {};
+    allRows.forEach(r => { const s = r['Situation']||'ไม่ระบุ'; situCount[s]=(situCount[s]||0)+1; });
+    renderBarChart('situChart', situCount);
+  } catch(e) {
+    showToast('❌ โหลด Dashboard ล้มเหลว', 'error');
+  }
+}
+
+function renderBarChart(elId, countObj) {
+  const el = document.getElementById(elId);
+  const entries = Object.entries(countObj).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const max = entries[0]?.[1] || 1;
+  el.innerHTML = entries.map(([label,count],i) => `
+    <div class="bar-row">
+      <div class="bar-label" title="${label}">${label||'ไม่ระบุ'}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${count/max*100}%;background:${BAR_COLORS[i%BAR_COLORS.length]}"></div>
+      </div>
+      <div class="bar-count">${count}</div>
+    </div>
+  `).join('') || '<div style="color:var(--muted2);font-size:13px;padding:8px 0;">ไม่มีข้อมูล</div>';
+}
+
+// ─── Table ───
+function populateFilters() {
+  const statuses = [...new Set(allRows.map(r=>r['Status']).filter(Boolean))];
+  const depts    = [...new Set(allRows.map(r=>r['Department']).filter(Boolean))];
+  const sf = document.getElementById('statusFilter');
+  const df = document.getElementById('deptFilter');
+  const curS = sf.value, curD = df.value;
+  sf.innerHTML = '<option value="">ทุก Status</option>' + statuses.map(s=>`<option value="${s}">${s}</option>`).join('');
+  df.innerHTML = '<option value="">ทุก Department</option>' + depts.map(d=>`<option value="${d}">${d}</option>`).join('');
+  sf.value = curS; df.value = curD;
+}
+
+function filterTable() {
+  const q       = document.getElementById('searchInput').value.toLowerCase();
+  const statusF = document.getElementById('statusFilter').value;
+  const deptF   = document.getElementById('deptFilter').value;
+  filteredRows = allRows.filter(row => {
+    const matchQ = !q || COLUMNS.some(c => String(row[c]||'').toLowerCase().includes(q));
+    const matchS = !statusF || row['Status'] === statusF;
+    const matchD = !deptF   || row['Department'] === deptF;
+    return matchQ && matchS && matchD;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function renderTable() {
+  const start    = (currentPage-1)*PAGE_SIZE;
+  const pageRows = filteredRows.slice(start, start+PAGE_SIZE);
+  const tbody    = document.getElementById('tableBody');
+
+  document.getElementById('rowCount').textContent = `${filteredRows.length} รายการ`;
+
+  if (!filteredRows.length) {
+    tbody.innerHTML = `<tr><td colspan="14"><div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">ไม่พบข้อมูล</div></div></td></tr>`;
+    document.getElementById('pagination').style.display = 'none';
+    return;
+  }
+
+  tbody.innerHTML = pageRows.map((row,i) => {
+    const sc = STATUS_COLORS[row['Status']] || { bg:'#f1f5f9', color:'#64748b', dot:'⚪' };
+    return `<tr>
+      <td class="td-num">${start+i+1}</td>
+      <td class="td-id">${esc(row['เลขที่ใบขอรับ'])}</td>
+      <td>${esc(row['Department'])}</td>
+      <td><strong>${esc(row['Customer'])}</strong></td>
+      <td>${esc(row['Model'])}</td>
+      <td class="td-sn">${esc(row['SN'])}</td>
+      <td>${esc(row['Category'])}</td>
+      <td class="td-date">${esc(row['Date'])}</td>
+      <td>
+        <div class="inline-status-wrap" style="position:relative;display:inline-block;">
+          <span class="badge status-badge-btn"
+            style="background:${sc.bg};color:${sc.color};cursor:pointer;user-select:none;gap:5px;"
+            onclick="toggleStatusDrop(event,${row._rowIndex},'${esc(row['Status'])}')">
+            ${sc.dot} ${esc(row['Status'])} <span style="opacity:.5;font-size:10px;">▼</span>
+          </span>
+        </div>
+      </td>
+      <td>${esc(row['Situation'])}</td>
+      <td>${esc(row['Sale'])}</td>
+      <td class="td-note">${esc(row['หมายเหตุ'])}</td>
+      <td class="td-check">${esc(row['เช็คล่าสุด'])}</td>
+      <td>
+        <div class="action-cell">
+          <button class="btn btn-outline btn-xs" onclick="openEditModal(${row._rowIndex})" title="แก้ไข">✏️ แก้ไข</button>
+          <button class="btn btn-danger btn-xs" onclick="openDeleteConfirm(${row._rowIndex},'${esc(row['เลขที่ใบขอรับ'])}')" title="ลบ">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  renderPagination();
+}
+
+function renderPagination() {
+  const total = filteredRows.length;
+  const pages = Math.ceil(total/PAGE_SIZE);
+  const pagin = document.getElementById('pagination');
+  if (pages <= 1) { pagin.style.display='none'; return; }
+  pagin.style.display='flex';
+  document.getElementById('paginInfo').textContent = `หน้า ${currentPage} จาก ${pages}  (${total} รายการ)`;
+  let btns = '';
+  for (let p=1; p<=pages; p++) {
+    if (pages>7 && p>2 && p<pages-1 && Math.abs(p-currentPage)>1) {
+      if (p===3 || p===pages-2) btns += '<span style="color:var(--muted2);padding:0 4px;line-height:30px;">…</span>';
+      continue;
+    }
+    btns += `<button class="page-btn ${p===currentPage?'active':''}" onclick="gotoPage(${p})">${p}</button>`;
+  }
+  document.getElementById('pageBtns').innerHTML = btns;
+}
+
+function gotoPage(p) { currentPage=p; renderTable(); }
+
+function esc(v) {
+  return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Modal ───
+function openEditModal(rowIndex) {
+  isAddMode = false;
+  const row = allRows.find(r=>r._rowIndex===rowIndex);
+  editingRowIndex = rowIndex;
+  document.getElementById('modalTitle').textContent = '✏️ แก้ไขข้อมูล';
+  buildForm(row);
+  document.getElementById('editOverlay').classList.add('open');
+}
+
+function openAddModal() {
+  isAddMode = true;
+  editingRowIndex = null;
+  document.getElementById('modalTitle').textContent = '➕ เพิ่มรายการใหม่';
+  buildForm({});
+  document.getElementById('editOverlay').classList.add('open');
+}
+
+function buildForm(row) {
+  const dateFields   = ['Date','เช็คล่าสุด'];
+  const taFields     = ['หมายเหตุ'];
+  const statusFields = ['Status'];
+
+  document.getElementById('editForm').innerHTML = COLUMNS.map(col => {
+    const val  = row[col] || '';
+    const full = taFields.includes(col);
+    let input;
+
+    if (statusFields.includes(col)) {
+      // ── Dropdown พร้อม preview สี ──
+      const opts = STATUS_OPTIONS.map(s => {
+        const sel = s.value === val ? 'selected' : '';
+        return `<option value="${s.value}" ${sel}>${s.dot} ${s.value}</option>`;
+      }).join('');
+      const cur = STATUS_COLORS[val] || { bg:'#f1f5f9', color:'#475569', dot:'⚪' };
+      input = `
+        <div style="position:relative;">
+          <select id="f_${col}" onchange="updateStatusPreview(this)"
+            style="background:${cur.bg};color:${cur.color};font-weight:600;border-color:${cur.color}40;padding-right:32px;">
+            ${opts}
+          </select>
+        </div>
+        <div id="statusPreview" style="margin-top:6px;display:flex;align-items:center;gap:6px;">
+          <span class="badge" id="statusBadge"
+            style="background:${cur.bg};color:${cur.color};font-size:12px;">
+            ${cur.dot} ${val||'เลือก Status'}
+          </span>
+        </div>`;
+
+    } else if (dateFields.includes(col)) {
+      input = `<input type="date" id="f_${col}" value="${val}">`;
+    } else if (taFields.includes(col)) {
+      input = `<textarea id="f_${col}">${val}</textarea>`;
+    } else {
+      input = `<input type="text" id="f_${col}" value="${esc(val)}">`;
+    }
+
+    return `<div class="form-group${full?' full':''}"><label>${col}</label>${input}</div>`;
+  }).join('');
+}
+
+function updateStatusPreview(sel) {
+  const val = sel.value;
+  const sc  = STATUS_COLORS[val] || { bg:'#f1f5f9', color:'#475569', dot:'⚪' };
+  sel.style.background   = sc.bg;
+  sel.style.color        = sc.color;
+  sel.style.borderColor  = sc.color + '60';
+  const badge = document.getElementById('statusBadge');
+  if (badge) {
+    badge.style.background = sc.bg;
+    badge.style.color      = sc.color;
+    badge.textContent      = sc.dot + ' ' + val;
+  }
+}
+
+async function saveRow() {
+  const url = getApiUrl();
+  if (!url) { showToast('กรุณาตั้งค่า API URL', 'error'); return; }
+  const rowData = {};
+  COLUMNS.forEach(col => { const el=document.getElementById('f_'+col); if(el) rowData[col]=el.value; });
+  try {
+    const body = isAddMode
+      ? { action:'addRow', rowData }
+      : { action:'updateRow', rowIndex:editingRowIndex, rowData };
+    const r = await fetch(url, { method:'POST', body:JSON.stringify(body) });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    showToast(isAddMode ? '✅ เพิ่มข้อมูลสำเร็จ' : '✅ บันทึกสำเร็จ', 'success');
+    closeModal();
+    await loadData();
+  } catch(e) { showToast('❌ ' + e.message, 'error'); }
+}
+
+function closeModal() { document.getElementById('editOverlay').classList.remove('open'); }
+
+// ─── Delete ───
+function openDeleteConfirm(rowIndex, label) {
+  deleteRowIndex = rowIndex;
+  document.getElementById('confirmMsg').textContent =
+    `ต้องการลบรายการ "${label}" ใช่หรือไม่?\nการดำเนินการนี้ไม่สามารถย้อนกลับได้`;
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+
+function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('open'); }
+
+async function confirmDelete() {
+  const url = getApiUrl();
+  try {
+    const r = await fetch(url, { method:'POST', body:JSON.stringify({ action:'deleteRow', rowIndex:deleteRowIndex }) });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    showToast('🗑️ ลบรายการสำเร็จ', 'success');
+    closeConfirm();
+    await loadData();
+  } catch(e) { showToast('❌ ' + e.message, 'error'); }
+}
+
+// ─── Config ───
+function saveApiUrl() {
+  const v = document.getElementById('apiUrlInput').value.trim();
+  if (!v) { showToast('กรุณาใส่ URL ก่อน', 'error'); return; }
+  localStorage.setItem('srm_api_url', v);
+  showToast('✅ บันทึก URL สำเร็จ', 'success');
+  loadData();
+}
+
+async function testConnection() {
+  const url = getApiUrl();
+  const el  = document.getElementById('testResult');
+  if (!url) { el.textContent='⚠️ กรุณาใส่ URL ก่อน'; el.style.color='var(--yellow)'; return; }
+  el.textContent='⏳ กำลังทดสอบ...'; el.style.color='var(--muted)';
+  try {
+    const r = await fetch(url + '?action=getData');
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    el.textContent=`✅ เชื่อมต่อสำเร็จ — พบ ${d.rows.length} แถว`; el.style.color='var(--green)';
+  } catch(e) {
+    el.textContent='❌ ' + e.message; el.style.color='var(--red)';
+  }
+}
+
+// ─── Refresh ───
+async function refreshData() {
+  await loadData();
+  if (document.getElementById('page-dashboard').classList.contains('active')) loadDashboard();
+  showToast('🔄 รีเฟรชข้อมูลแล้ว', 'success');
+}
+
+// ─── Toast ───
+function showToast(msg, type='success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.getElementById('toastArea').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ─── Inline Status Dropdown ───
+let activeDrop = null;
+
+function toggleStatusDrop(e, rowIndex, currentStatus) {
+  e.stopPropagation();
+  closeStatusDrop();
+
+  const trigger = e.currentTarget;
+  const wrap    = trigger.closest('.inline-status-wrap');
+
+  const drop = document.createElement('div');
+  drop.className = 'status-drop';
+  drop.id = 'statusDrop';
+
+  drop.innerHTML = STATUS_OPTIONS.map(s => {
+    const isCur = s.value === currentStatus;
+    const dotColor = {
+      '🟣':'#7c3aed','🟠':'#ea580c','⚫':'#475569','🔵':'#2563eb','🟢':'#16a34a'
+    }[s.dot] || '#999';
+    return `<div class="status-drop-item ${isCur?'current':''}"
+      onclick="applyStatusChange(event,${rowIndex},'${s.value.replace(/'/g,"\\'")}')">
+      <div class="status-drop-dot" style="background:${dotColor}"></div>
+      <span class="status-drop-label" style="color:${s.color}">${s.value}</span>
+      ${isCur ? '<span class="status-drop-check">✓</span>' : ''}
+    </div>`;
+  }).join('');
+
+  // คำนวณตำแหน่งจาก trigger badge
+  const rect = trigger.getBoundingClientRect();
+  const dropH = STATUS_OPTIONS.length * 45 + 8; // ความสูงโดยประมาณ
+  const spaceBelow = window.innerHeight - rect.bottom;
+  const spaceRight = window.innerWidth - rect.left;
+
+  // แนบที่ body เพื่อหลีกเลี่ยง overflow:hidden ของ table
+  document.body.appendChild(drop);
+  activeDrop = drop;
+
+  // เปิดขึ้นหรือลงตามพื้นที่
+  const openUp = spaceBelow < dropH + 16 && rect.top > dropH + 16;
+  drop.style.top  = openUp
+    ? (rect.top - dropH - 4 + window.scrollY) + 'px'
+    : (rect.bottom + 4 + window.scrollY) + 'px';
+
+  // เปิดซ้ายหรือขวาตามพื้นที่
+  drop.style.left = spaceRight < 260
+    ? (rect.right - 250) + 'px'
+    : rect.left + 'px';
+
+  // ปิดเมื่อคลิกที่อื่น
+  setTimeout(() => document.addEventListener('click', closeStatusDrop, {once:true}), 0);
+}
+
+function closeStatusDrop() {
+  if (activeDrop) { activeDrop.remove(); activeDrop = null; }
+}
+
+async function applyStatusChange(e, rowIndex, newStatus) {
+  e.stopPropagation();
+  closeStatusDrop();
+
+  const url = getApiUrl();
+  if (!url) { showToast('กรุณาตั้งค่า API URL', 'error'); return; }
+
+  // หา row ใน allRows
+  const row = allRows.find(r => r._rowIndex === rowIndex);
+  if (!row) return;
+
+  // อัพเดท optimistic ก่อน (UI เปลี่ยนทันที)
+  row['Status'] = newStatus;
+  renderTable();
+
+  try {
+    const rowData = {};
+    COLUMNS.forEach(col => { rowData[col] = row[col] || ''; });
+    rowData['Status'] = newStatus;
+
+    const r = await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ action:'updateRow', rowIndex, rowData })
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+
+    const sc = STATUS_COLORS[newStatus] || { dot:'⚪' };
+    showToast(`${sc.dot} เปลี่ยนเป็น "${newStatus}" แล้ว`, 'success');
+  } catch(err) {
+    showToast('❌ ' + err.message, 'error');
+    await loadData(); // rollback
+  }
+}
+
+function updateTime() {
+  document.getElementById('pageTime').textContent =
+    'อัพเดท ' + new Date().toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'});
+}
+
+// ─── Init ───
+window.addEventListener('DOMContentLoaded', () => {
+  const url = getApiUrl();
+  if (url) loadData().then(() => loadDashboard());
+  else {
+    document.getElementById('tableBody').innerHTML =
+      `<tr><td colspan="14"><div class="empty-state"><div class="empty-icon">⚙️</div><div class="empty-text">กรุณาตั้งค่า API URL ที่เมนู "ตั้งค่า API"</div></div></td></tr>`;
+  }
+  updateTime();
+  setInterval(updateTime, 60000);
+});
+</script>
+</body>
+</html>
